@@ -1,210 +1,142 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8" />
-<meta name="robots" content="noindex, nofollow" />
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
-<title>Laser v. Kitty</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- The site is unlisted until launch: this line and robots.txt are the two
+     things to change on the day it should be found. -->
+<meta name="robots" content="noindex, nofollow">
+<title>Laser v. Kitty — you hold the laser, the cats do the rest</title>
+<meta name="description" content="A physics comedy you play with one finger. You hold a laser pointer, the cats chase the dot through everything in the room, and a court adds up the damages. Free in your browser.">
+<meta name="theme-color" content="#0d0b12">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="48x48" href="icons/favicon-48.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Laser v. Kitty">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Laser v. Kitty">
+<meta property="og:description" content="You hold the laser. The cats do the rest. The court adds up the damages.">
+<!-- link previews want a full address: change it with the domain -->
+<meta property="og:image" content="https://chaboud.github.io/laser-kitty-play/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<script>
+// Old links pointed at the game where this page now stands (it lives under
+// play/ now): a link with a query was a link to the game, so send it on.
+if (location.search.length > 1) location.replace('play/index.html' + location.search + location.hash);
+</script>
 <style>
-  html, body { margin: 0; height: 100%; overflow: hidden; background: #14121a; touch-action: none; overscroll-behavior: none; }
-  #scene { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; }
-  #hud { position: fixed; top: env(safe-area-inset-top, 8px); left: 0; right: 0; text-align: center;
-         font: 700 22px system-ui, sans-serif; color: #ffe86b; pointer-events: none; text-shadow: 0 2px 6px #000; }
-  #state { font-size: 13px; color: #9ad; font-weight: 500; letter-spacing: 0.12em; }
-  #meter { width: 120px; height: 5px; margin: 4px auto 0; background: #333; border-radius: 3px; overflow: hidden; }
-  #meter > div { height: 100%; width: 0%; background: #6ecb63; }
-  #pad { position: fixed; left: 0; right: 0; bottom: 0; height: 33vh;
-         transition: height 0.25s;
-         background: linear-gradient(to top, rgba(255,60,60,0.10), rgba(255,60,60,0.02));
-         border-top: 1px solid rgba(255,90,90,0.35); }
-  #pad.short { height: 22vh; }
-  #thumb { position: absolute; width: 46px; height: 46px; border-radius: 50%; border: 2px solid #ff5a5a;
-           background: rgba(255,90,90,0.25); transform: translate(-50%,-50%); left: 50%; top: 50%; pointer-events: none; }
-  #pops { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
-  .pop { position: absolute; font: 800 20px system-ui, sans-serif; color: #7dff8a; text-shadow: 0 2px 4px #000;
-         animation: rise 0.9s ease-out forwards; }
-  .pop.big { font-size: 32px; color: #ffd75e; animation-duration: 1.2s; }
-  #tags { position: fixed; inset: 0; pointer-events: none; }
-  .cattag { position: absolute; transform: translate(-50%, -100%); display: none;
-            font: 600 10px ui-monospace, monospace; color: #d7e3ff; white-space: nowrap;
-            background: rgba(20,18,28,0.75); border: 1px solid #3a3644; border-radius: 5px;
-            padding: 2px 5px; }
-  @keyframes rise { to { transform: translateY(-60px); opacity: 0; } }
-  .ctl { position: fixed; top: calc(env(safe-area-inset-top, 8px) + 4px); z-index: 5;
-         width: 44px; height: 44px; border-radius: 10px; border: 1px solid #3a3644;
-         background: rgba(30,27,38,0.8); color: #cfd4e6; font: 700 17px system-ui, sans-serif; }
-  #reset { left: 10px; }
-  #toss { left: 62px; font-size: 20px; }
-  #dbg { right: 10px; font-size: 12px; letter-spacing: 0.06em; }
-  #panhand { position: fixed; right: 12px; bottom: calc(33vh + 16px); z-index: 5;
-             width: 46px; height: 46px; border-radius: 50%; border: 1px solid #3a3644;
-             background: rgba(30,27,38,0.8); color: #9ad; font: 700 20px system-ui, sans-serif;
-             display: flex; align-items: center; justify-content: center;
-             touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
-  #panhand:active { cursor: grabbing; border-color: #53c8d8; color: #53c8d8; }
-  /* a wide building's next rooms, named at the screen edges (look.stops) */
-  .wing { position: fixed; top: calc(env(safe-area-inset-top, 8px) + 116px); z-index: 5; display: none; align-items: center; gap: 6px;
-          max-width: 44vw; padding: 9px 11px; border: 1px solid #3a3644;
-          background: rgba(30,27,38,0.78); color: #e9e4f2; font: 700 11px system-ui, sans-serif;
-          letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap;
-          touch-action: manipulation; cursor: pointer; user-select: none; -webkit-user-select: none; }
-  .wing.on { display: flex; }
-  .wing b { color: #ffe86b; font-size: 15px; line-height: 1; }
-  .wing:active { border-color: #53c8d8; color: #53c8d8; }
-  #wingL { left: 0; border-left: 0; border-radius: 0 18px 18px 0; }
-  #wingR { right: 0; border-right: 0; border-radius: 18px 0 0 18px; }
-  @keyframes wingnudge { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(var(--nudge)); } }
-  .wing.hint { animation: wingnudge 0.9s ease-in-out 6; }
-  #wingL { --nudge: 5px; } #wingR { --nudge: -5px; }
-  #dbg.on { border-color: #53c8d8; color: #53c8d8; }
-  #gear { right: 62px; font-size: 19px; }
-  #panel { position: fixed; top: calc(env(safe-area-inset-top, 8px) + 54px); right: 10px; z-index: 6;
-           width: 230px; padding: 12px 14px; border-radius: 12px; border: 1px solid #3a3644;
-           background: rgba(24,21,32,0.94); color: #cfd4e6; font: 500 12px system-ui, sans-serif;
-           display: none;
-           max-height: calc(100vh - env(safe-area-inset-top, 8px) - 90px);
-           overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain;
-           -webkit-overflow-scrolling: touch; }
-  #panel.open { display: block; }
-  #panel h3 { margin: 0 0 8px; font-size: 11px; letter-spacing: 0.14em; color: #9ad; }
-  #panel label { display: block; margin: 8px 0 2px; }
-  #panel .row { display: flex; align-items: center; gap: 8px; }
-  #panel input[type=range] { flex: 1; accent-color: #ff5a5a; }
-  #panel .val { width: 44px; text-align: right; color: #ffe86b; font-variant-numeric: tabular-nums; }
-  #panel .note { margin-top: 8px; color: #8a8798; font-size: 10px; }
+  :root { --ink: #0d0b12; --panel: #1e1b26; --line: #3a3644; --gold: #ffe86b; --red: #ff5a5a; --text: #e6e2f0; --dim: #a9a4b8; --faint: #8a8798; }
+  * { box-sizing: border-box; }
+  html { background: var(--ink); }
+  body { margin: 0; background: var(--ink); color: var(--text); font: 16px/1.5 system-ui, -apple-system, 'Segoe UI', sans-serif; -webkit-text-size-adjust: 100%; }
+  a { color: #7fdcea; }
+  .serif { font-family: Georgia, 'Times New Roman', serif; }
+
+  /* the picture: a 5:4 landscape. A phone shows the leap and the dot; a wide
+     screen shows all of it with the words on the left. */
+  .hero { position: relative; min-height: min(100svh, 900px); display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; }
+  .hero img.art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 66% 40%; }
+  .hero::after { content: ''; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(to bottom, rgba(13,11,18,0.82) 0%, rgba(13,11,18,0.3) 16%, rgba(13,11,18,0) 34%, rgba(13,11,18,0) 46%, rgba(13,11,18,0.86) 72%, var(--ink) 100%); }
+  .dot { position: absolute; width: 14vmin; aspect-ratio: 1; border-radius: 50%; pointer-events: none; mix-blend-mode: screen; opacity: 0;
+    background: radial-gradient(circle, rgba(255,255,255,0.95) 0%, rgba(255,90,170,0.75) 9%, rgba(255,40,130,0.28) 26%, rgba(255,40,130,0) 62%);
+    transform: translate(-50%, -50%); animation: pulse 1.1s ease-in-out infinite alternate; }
+  .dot.on { opacity: 1; }
+  @keyframes pulse { from { transform: translate(-50%, -50%) scale(0.8); } to { transform: translate(-50%, -50%) scale(1.15); } }
+  .cap { position: relative; z-index: 1; width: min(560px, 100%); margin: 0 auto; padding: 0 18px calc(env(safe-area-inset-bottom, 0px) + 26px); text-align: center; }
+  .court { font: 700 min(10px, 2.5vw) ui-monospace, Menlo, monospace; letter-spacing: 0.16em; color: #b9b4c6; white-space: nowrap; text-shadow: 0 1px 4px #000; }
+  h1 { font: 700 clamp(46px, 15vw, 82px)/1.03 Georgia, 'Times New Roman', serif; color: var(--gold); margin: 8px 0 8px; letter-spacing: 0.01em; text-shadow: 0 3px 18px rgba(0,0,0,0.75); }
+  h1 i { font-weight: 400; font-size: 0.72em; color: var(--red); padding: 0 0.08em; }
+  .tag { font: italic 400 17px/1.4 Georgia, 'Times New Roman', serif; text-shadow: 0 2px 8px #000; margin: 0 0 18px; }
+  .go { display: block; width: 100%; padding: 16px 16px 14px; border-radius: 14px; border: 1px solid var(--gold); background: rgba(60,52,20,0.8); color: var(--gold);
+    font: 700 21px system-ui, sans-serif; text-decoration: none; animation: glow 1.6s ease-in-out infinite alternate; }
+  .go small { display: block; margin-top: 3px; font: 600 11px ui-monospace, Menlo, monospace; letter-spacing: 0.12em; color: #cfc9dc; }
+  @keyframes glow { from { box-shadow: 0 0 0 rgba(255,232,107,0); } to { box-shadow: 0 0 20px rgba(255,232,107,0.38); } }
+  .also { margin-top: 12px; font-size: 13px; color: var(--dim); }
+  .also a { color: var(--dim); margin: 0 8px; }
+
+  main { width: min(980px, 100%); margin: 0 auto; padding: 8px 18px 40px; }
+  .how { display: grid; grid-template-columns: 1fr; gap: 12px; margin: 22px 0 8px; }
+  .how div { padding: 16px 16px 15px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel); }
+  .how b { display: block; font: 700 21px Georgia, 'Times New Roman', serif; color: #fff; margin-bottom: 4px; }
+  .how span { color: var(--dim); font-size: 15px; }
+  .how em { font-style: normal; color: var(--red); font: 800 11px ui-monospace, Menlo, monospace; letter-spacing: 0.18em; display: block; margin-bottom: 6px; }
+  .shots { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 18px 0 10px; margin: 0 -18px; padding-left: 18px; padding-right: 18px; -webkit-overflow-scrolling: touch; }
+  .shots figure { flex: 0 0 min(62vw, 250px); margin: 0; scroll-snap-align: center; }
+  .shots img { display: block; width: 100%; aspect-ratio: 390 / 844; object-fit: cover; object-position: top; border-radius: 18px; border: 1px solid var(--line); background: var(--panel); }
+  .shots figcaption { margin-top: 8px; font: italic 400 14px Georgia, 'Times New Roman', serif; color: var(--dim); text-align: center; }
+  .note { margin: 26px auto 0; max-width: 620px; text-align: center; color: var(--dim); font-size: 15px; }
+  .note b { color: var(--text); }
+  .again { display: block; width: min(420px, 100%); margin: 22px auto 0; padding: 14px; border-radius: 14px; border: 1px solid #53c8d8; background: rgba(40,80,90,0.5); color: #bff2fa; font: 700 18px system-ui, sans-serif; text-align: center; text-decoration: none; }
+  footer { border-top: 1px solid #2c2936; margin-top: 34px; padding: 18px 18px calc(env(safe-area-inset-bottom, 0px) + 26px); text-align: center; color: var(--faint); font-size: 13px; }
+  footer a { color: var(--faint); margin: 0 8px; }
+
+  @media (min-width: 720px) {
+    .how { grid-template-columns: repeat(3, 1fr); }
+    .shots { justify-content: center; overflow: visible; margin: 0; padding-left: 0; padding-right: 0; }
+    .shots figure { flex-basis: 230px; }
+  }
+  /* wide and short enough to be a laptop: the words go left, the cat keeps the right */
+  @media (min-aspect-ratio: 6/5) and (min-width: 820px) {
+    .hero { justify-content: center; min-height: min(100svh, 820px); }
+    .hero img.art { object-position: 50% 30%; }
+    .hero::after { background: linear-gradient(to right, rgba(13,11,18,0.92) 0%, rgba(13,11,18,0.66) 30%, rgba(13,11,18,0) 60%), linear-gradient(to bottom, rgba(13,11,18,0) 70%, var(--ink) 100%); }
+    .cap { margin: 0 0 0 max(28px, 5vw); width: min(520px, 46vw); text-align: left; padding-bottom: 0; }
+    h1 { font-size: min(80px, 6vw); }
+    .also a:first-child { margin-left: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) { .go, .dot { animation: none; } }
 </style>
 </head>
 <body>
-<canvas id="scene"></canvas>
-<button id="reset" class="ctl" aria-label="Reset room">&#8634;</button>
-<button id="toss" class="ctl" aria-label="Toss the cat back in">&#128008;</button>
-<button id="dbg" class="ctl" aria-label="Debug look">DBG</button>
-<button id="gear" class="ctl" aria-label="Settings">&#9881;</button>
-<div id="panel">
-  <h3>SETTINGS</h3>
-  <label>Room</label>
-  <div class="row"><select id="s-room" style="flex:1;background:#241f31;color:#cfd4e6;border:1px solid #3a3644;border-radius:6px;padding:4px;">
-    <option value="0">Living room</option>
-    <option value="1">Great room</option>
-    <option value="2">Bathroom</option>
-    <option value="3">Kitchen</option>
-    <option value="4">Mansion entry</option>
-    <option value="5">Garage</option>
-    <option value="6">Family home</option>
-    <option value="7">Apartments</option>
-    <option value="8">Bar &amp; grill</option>
-    <option value="9">Caf&eacute;</option>
-    <option value="10">Red Dot Rampage</option>
-    <option value="11">Museum</option>
-    <option value="12">Yoga studio</option>
-  </select></div>
-  <label>Cats</label>
-  <div class="row"><input type="range" id="s-cats" min="1" max="64" step="1"><span class="val" id="v-cats"></span></div>
-  <label id="l-chonks">Le Chonk <span style="opacity:.6">heavy, strong, stays low</span></label>
-  <div class="row"><input type="range" id="s-chonks" min="0" max="8" step="1"><span class="val" id="v-chonks"></span></div>
-  <label id="l-springs">Springs <span style="opacity:.6">goes up; light</span></label>
-  <div class="row"><input type="range" id="s-springs" min="0" max="8" step="1"><span class="val" id="v-springs"></span></div>
-  <label id="l-pips">Pipsqueak <span style="opacity:.6">a kitten: small, quick</span></label>
-  <div class="row"><input type="range" id="s-pips" min="0" max="8" step="1"><span class="val" id="v-pips"></span></div>
-  <label>Cat weight</label>
-  <div class="row"><input type="range" id="s-weight" min="0.5" max="2" step="0.05"><span class="val" id="v-weight"></span></div>
-  <label>Cat strength</label>
-  <div class="row"><input type="range" id="s-strength" min="0.5" max="2" step="0.05"><span class="val" id="v-strength"></span></div>
-  <label>Gravity</label>
-  <div class="row"><input type="range" id="s-gravity" min="0.3" max="1.5" step="0.05"><span class="val" id="v-gravity"></span></div>
-  <label>Destruction</label>
-  <div class="row"><input type="range" id="s-destruct" min="0" max="2" step="0.1"><span class="val" id="v-destruct"></span></div>
-  <label>Render quality</label>
-  <div class="row"><input type="range" id="s-quality" min="0.75" max="2" step="0.25"><span class="val" id="v-quality"></span></div>
-  <label style="margin-top:10px">Shadows</label>
-  <div class="row"><select id="s-shadows" style="flex:1;background:#241f31;color:#cfd4e6;border:1px solid #3a3644;border-radius:6px;padding:4px;">
-    <option value="auto">Auto (fits device)</option>
-    <option value="soft">Soft &middot; high</option>
-    <option value="light">Light &middot; fast</option>
-    <option value="off">Off</option>
-  </select></div>
-  <label style="margin-top:10px">Ambient occlusion</label>
-  <div class="row"><select id="s-ao" style="flex:1;background:#241f31;color:#cfd4e6;border:1px solid #3a3644;border-radius:6px;padding:4px;">
-    <option value="auto">Auto (fits device)</option>
-    <option value="on">On</option>
-    <option value="off">Off</option>
-  </select></div>
-  <label style="margin-top:10px">Haze</label>
-  <div class="row"><select id="s-haze" style="flex:1;background:#241f31;color:#cfd4e6;border:1px solid #3a3644;border-radius:6px;padding:4px;">
-    <option value="auto">Auto (volumetric light)</option>
-    <option value="on">On</option>
-    <option value="off">Off</option>
-  </select></div>
-  <label>Haze strength</label>
-  <div class="row"><input type="range" id="s-hazestr" min="0" max="3" step="0.1"><span class="val" id="v-hazestr"></span></div>
-  <label>Light volume (bounce)</label>
-  <div class="row"><input type="range" id="s-bounce" min="0" max="3" step="0.1"><span class="val" id="v-bounce"></span></div>
-  <label>Glow</label>
-  <div class="row"><input type="range" id="s-glowstr" min="0" max="3" step="0.1"><span class="val" id="v-glowstr"></span></div>
-  <label style="margin-top:10px">Backdrop</label>
-  <div class="row"><select id="s-backdrop" style="flex:1;background:#241f31;color:#cfd4e6;border:1px solid #3a3644;border-radius:6px;padding:4px;"></select></div>
-  <label>Style</label>
-  <div class="row"><select id="s-style" style="flex:1;background:#241f31;color:#cfd4e6;border:1px solid #3a3644;border-radius:6px;padding:4px;"></select></div>
-  <label>Tilt-shift</label>
-  <div class="row"><input type="range" id="s-tilt" min="0" max="1.5" step="0.05"><span class="val" id="v-tilt"></span></div>
-  <label>Ink outline (classic)</label>
-  <div class="row"><input type="range" id="s-outline" min="0" max="1" step="0.05"><span class="val" id="v-outline"></span></div>
-  <label>Punch</label>
-  <div class="row"><input type="range" id="s-punch" min="0" max="1" step="0.05"><span class="val" id="v-punch"></span></div>
-  <label>Shadow strength</label>
-  <div class="row"><input type="range" id="s-shstr" min="0.2" max="1" step="0.05"><span class="val" id="v-shstr"></span></div>
-  <label>SSAO strength</label>
-  <div class="row"><input type="range" id="s-aostr" min="0" max="8" step="0.5"><span class="val" id="v-aostr"></span></div>
-  <label style="margin-top:10px">Laser mode</label>
-  <div class="row"><select id="s-laser" style="flex:1;background:#241f31;color:#cfd4e6;border:1px solid #3a3644;border-radius:6px;padding:4px;">
-    <option value="pad">Pad &middot; direct (classic)</option>
-    <option value="wand">Wand &middot; from the hip</option>
-    <option value="compact">Compact pad &middot; belly fan</option>
-  </select></div>
-  <label>Pad size (compact)</label>
-  <div class="row"><input type="range" id="s-padscale" min="0.3" max="1" step="0.05"><span class="val" id="v-padscale"></span></div>
-  <label style="margin-top:10px">Cat version</label>
-  <div class="row"><select id="s-catver" style="flex:1;background:#241f31;color:#cfd4e6;border:1px solid #3a3644;border-radius:6px;padding:4px;">
-    <option value="v1">V1 &middot; blob cats (classic)</option>
-    <option value="v2">V2 &middot; rigged cat</option>
-    <option value="v3">V3 &middot; house sculpt</option>
-    <option value="v4">V4 &middot; faceted</option>
-    <option value="v5">V5 &middot; long-hair (cel)</option>
-    <option value="v6">V6 &middot; fur (shells)</option>
-    <option value="v7">V7 &middot; the character cat</option>
-  </select></div>
-  <label class="row"><input type="checkbox" id="s-sound"> Sound</label>
-  <label>Cats (voices, purrs, paws)</label>
-  <div class="row"><input type="range" id="s-volcat" min="0" max="2" step="0.05"><span class="val" id="v-volcat"></span></div>
-  <label>Destruction (hits, breaks, debris)</label>
-  <div class="row"><input type="range" id="s-volfx" min="0" max="2" step="0.05"><span class="val" id="v-volfx"></span></div>
-  <label>Cat chattiness <span style="opacity:.6">how likely a cat is to speak</span></label>
-  <div class="row"><input type="range" id="s-catchat" min="0" max="2" step="0.1"><span class="val" id="v-catchat"></span></div>
-  <label>Recorded cat voices <span style="opacity:.6">vs synthesised</span></label>
-  <div class="row"><input type="range" id="s-catreal" min="0" max="1" step="0.25"><span class="val" id="v-catreal"></span></div>
-  <label>Recorded breaks and knocks <span style="opacity:.6">vs synthesised</span></label>
-  <div class="row"><input type="range" id="s-reclevel" min="0" max="1.5" step="0.25"><span class="val" id="v-reclevel"></span></div>
-  <label class="row"><input type="checkbox" id="s-pops"> Score pop-ups</label>
-  <button id="s-defaults" style="width:100%;margin-top:10px;padding:6px;border-radius:8px;border:1px solid #3a3644;background:#241f31;color:#cfd4e6;font:600 12px system-ui,sans-serif;">Reset to defaults</button>
-  <div class="note">cats &amp; weight rebuild the room &middot; strength &amp; gravity apply live &middot; build <b id="buildtag">k75</b></div>
-</div>
-<div id="hud">
-  <div id="score">0</div>
-  <div id="state">LOADING</div>
-  <div id="meter"><div id="meterfill"></div></div>
-</div>
-<div id="pad"><div id="thumb"></div></div>
-<div id="panhand" aria-label="Drag to pan the view">&#10021;</div>
-<div id="wingL" class="wing"></div><div id="wingR" class="wing"></div>
-<div id="pops"></div>
-<div id="tags"></div>
-<script type="importmap">
-{"imports":{
-  "three": "./vendor/three.module.min.js",
-  "three/examples/jsm/postprocessing/Pass.js": "./vendor/Pass.js",
-  "postprocessing": "./vendor/pp-stub.js"
-}}
+<header class="hero">
+  <img class="art" id="art" src="play/assets/title-key-art.jpg" alt="A black and white cat in mid-leap over a sofa, claws out, at a laser dot.">
+  <div class="dot" id="dot"></div>
+  <div class="cap">
+    <div class="court">SUPERIOR COURT &middot; CIVIL DIVISION &middot; DEPARTMENT 9</div>
+    <h1>Laser <i>v.</i> Kitty</h1>
+    <p class="tag">Thirteen claims. One red dot.<br>The defendant has no comment.</p>
+    <a class="go" href="play/play.html">Play now &#9656;<small>FREE &middot; IN YOUR BROWSER &middot; NOTHING TO INSTALL</small></a>
+    <div class="also"><a href="play/index.html">Free Play</a><a href="play/career.html">Career</a><a href="play/credits.html">Credits</a></div>
+  </div>
+</header>
+<main>
+  <section class="how">
+    <div><em>ONE</em><b>You hold the laser.</b><span>Touch and drag. That is the whole controller: no buttons, no second tap.</span></div>
+    <div><em>TWO</em><b>The cats do the rest.</b><span>They go where the dot goes, through whatever is in the way.</span></div>
+    <div><em>THREE</em><b>The court adds it up.</b><span>Every lamp, plate and grandfather clock goes on the claim form. Three stars are dollars of damage.</span></div>
+  </section>
+  <section class="shots" aria-label="Pictures of the game">
+    <figure><img src="shots/court.jpg" alt="A courtroom drawn in flat colour: a judge, a witness, and a cat asleep on the evidence." loading="lazy"><figcaption>Each level is a witness remembering.</figcaption></figure>
+    <figure><img src="shots/kitchen.jpg" alt="A kitchen seen from in front, two cats on the counter among the pots." loading="lazy"><figcaption>The evening in question.</figcaption></figure>
+    <figure><img src="shots/statement.jpg" alt="A statement of damages listing a floor lamp, a television and a vase with prices, stamped Established." loading="lazy"><figcaption>Itemized. Stamped. So ordered.</figcaption></figure>
+  </section>
+  <p class="note"><b>No cat is harmed, scolded or even inconvenienced.</b> They are free to go. They were always free to go.</p>
+  <p class="note">Made for a phone held upright; on a computer the mouse is the laser. On a phone, <b>Add to Home Screen</b> from your browser's share menu plays it full screen.</p>
+  <a class="again" href="play/play.html">Call the first case &#9656;</a>
+</main>
+<footer>
+  <a href="play/credits.html">Credits</a><a href="play/index.html">Free Play</a><a href="play/catlab.html">Cat Lab</a>
+  <div style="margin-top:8px">A work in progress. Your progress is kept on this device.</div>
+</footer>
+<script>
+// the one thing that moves: a glow on the picture's own laser dot, wherever
+// object-fit has put it (the art is 1402 x 1122 and its dot is at 1142, 707)
+const art = document.getElementById('art'), dot = document.getElementById('dot');
+function place() {
+  const W = art.clientWidth, H = art.clientHeight, aw = 1402, ah = 1122;
+  if (!W || !H) return;
+  const [px, py] = getComputedStyle(art).objectPosition.split(' ').map((v) => parseFloat(v) / 100);
+  const s = Math.max(W / aw, H / ah), w = aw * s, h = ah * s;
+  dot.style.left = `${(W - w) * px + 1142 * s}px`;
+  dot.style.top = `${(H - h) * py + 707 * s}px`;
+  dot.classList.add('on');
+}
+addEventListener('resize', place);
+if (art.complete) place(); else art.addEventListener('load', place);
 </script>
-<script type="module" src="main.js?v=k75"></script>
 </body>
 </html>
